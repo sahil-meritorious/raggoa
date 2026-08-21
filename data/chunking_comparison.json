@@ -1,0 +1,48 @@
+{
+  "num_docs": 91,
+  "results": [
+    {
+      "strategy": "fixed",
+      "num_chunks": 928,
+      "chunk_time_s": 0.026,
+      "embed_time_s": 59.69,
+      "index_size_mb": 3.22,
+      "duplicate_rate": 0.0119,
+      "recall_at_1": 0.2198,
+      "recall_at_5": 0.7033,
+      "recall_at_10": 0.8901,
+      "mrr": 0.4131,
+      "context_precision_at_5": 0.1473,
+      "avg_query_latency_ms": 43.97
+    },
+    {
+      "strategy": "sentence",
+      "num_chunks": 1197,
+      "chunk_time_s": 0.039,
+      "embed_time_s": 62.38,
+      "index_size_mb": 3.82,
+      "duplicate_rate": 0.0058,
+      "recall_at_1": 0.2308,
+      "recall_at_5": 0.6374,
+      "recall_at_10": 0.8681,
+      "mrr": 0.4074,
+      "context_precision_at_5": 0.1451,
+      "avg_query_latency_ms": 29.7
+    },
+    {
+      "strategy": "semantic",
+      "num_chunks": 911,
+      "chunk_time_s": 267.056,
+      "embed_time_s": 59.8,
+      "index_size_mb": 3.19,
+      "duplicate_rate": 0.0055,
+      "recall_at_1": 0.2198,
+      "recall_at_5": 0.7143,
+      "recall_at_10": 0.8901,
+      "mrr": 0.4143,
+      "context_precision_at_5": 0.1495,
+      "avg_query_latency_ms": 32.84
+    }
+  ],
+  "recommended_strategy": "semantic"
+}

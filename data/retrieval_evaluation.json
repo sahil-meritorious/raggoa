@@ -1,0 +1,40 @@
+{
+  "strategy": "sentence",
+  "language": "hi",
+  "top_k": 10,
+  "results": {
+    "dense": {
+      "recall_at_1": 0.224,
+      "recall_at_5": 0.688,
+      "recall_at_10": 0.76,
+      "mrr": 0.4037079365079367,
+      "context_precision_at_5": 0.1727999999999998,
+      "num_queries": 125,
+      "mode": "dense",
+      "eval_time_s": 3.69,
+      "avg_query_latency_ms": 29.52
+    },
+    "bm25": {
+      "recall_at_1": 0.176,
+      "recall_at_5": 0.488,
+      "recall_at_10": 0.64,
+      "mrr": 0.31166984126984126,
+      "context_precision_at_5": 0.11519999999999989,
+      "num_queries": 125,
+      "mode": "bm25",
+      "eval_time_s": 2.23,
+      "avg_query_latency_ms": 17.86
+    },
+    "hybrid": {
+      "recall_at_1": 0.264,
+      "recall_at_5": 0.568,
+      "recall_at_10": 0.768,
+      "mrr": 0.40311111111111125,
+      "context_precision_at_5": 0.13759999999999983,
+      "num_queries": 125,
+      "mode": "hybrid",
+      "eval_time_s": 6.11,
+      "avg_query_latency_ms": 48.87
+    }
+  }
+}

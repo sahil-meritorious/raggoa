@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Voice RAG -- HH Goa 2026</title>
+<style>
+  :root {
+    --bg: #0b0f14; --panel: #131a22; --panel-2: #1a232e; --border: #263241;
+    --text: #e6edf3; --muted: #8b98a5; --accent: #4f8cff; --accent-2: #7c5cff;
+    --good: #34d399; --bad: #f87171; --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 20% -10%, #16202c 0%, var(--bg) 55%);
+    color: var(--text); min-height: 100vh; padding: 32px 16px 64px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 28px; }
+  header h1 { font-size: 1.6rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+  header p { color: var(--muted); margin: 0; font-size: 0.92rem; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 22px; margin-bottom: 18px;
+  }
+
+  .controls { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .mic-btn {
+    width: 76px; height: 76px; border-radius: 50%; border: none; cursor: pointer;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: white; font-size: 1.6rem; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 24px rgba(79,140,255,0.35); transition: transform 0.15s ease;
+    flex-shrink: 0;
+  }
+  .mic-btn:hover { transform: scale(1.05); }
+  .mic-btn.recording { background: linear-gradient(135deg, #ff5c5c, #ff8a5c); animation: pulse 1.4s infinite; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255,92,92,0.5); }
+    70% { box-shadow: 0 0 0 18px rgba(255,92,92,0); }
+    100% { box-shadow: 0 0 0 0 rgba(255,92,92,0); }
+  }
+  .status-text { color: var(--muted); font-size: 0.9rem; min-width: 160px; }
+  .status-text.recording { color: var(--bad); font-weight: 600; }
+
+  .divider-row { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 0.8rem; margin: 4px 0; }
+  .divider-row::before, .divider-row::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+  .upload-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  input[type=file] { color: var(--muted); font-size: 0.85rem; }
+
+  .text-row { display: flex; gap: 10px; margin-top: 6px; }
+  .text-row input {
+    flex: 1; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text); font-size: 0.95rem;
+  }
+  button.primary {
+    padding: 12px 18px; border-radius: 10px; border: none; cursor: pointer;
+    background: var(--accent); color: white; font-weight: 600; font-size: 0.9rem;
+  }
+  button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 10px; }
+
+  .transcript-box { font-size: 1.05rem; line-height: 1.5; min-height: 24px; }
+  .transcript-box.placeholder { color: var(--muted); font-style: italic; }
+
+  .answer-box { font-size: 1.1rem; line-height: 1.6; }
+
+  .badges { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .badge {
+    padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border);
+  }
+  .badge.grounded { color: var(--good); border-color: rgba(52,211,153,0.35); background: rgba(52,211,153,0.08); }
+  .badge.ungrounded { color: var(--bad); border-color: rgba(248,113,113,0.35); background: rgba(248,113,113,0.08); }
+  .badge.confidence { color: var(--warn); border-color: rgba(251,191,36,0.35); background: rgba(251,191,36,0.08); }
+  .badge.neutral { color: var(--muted); }
+
+  .context-item {
+    padding: 12px 14px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border);
+    margin-bottom: 8px; font-size: 0.88rem; line-height: 1.45;
+  }
+  .context-item .meta { color: var(--muted); font-size: 0.76rem; margin-bottom: 4px; display: flex; justify-content: space-between; }
+
+  .latency-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-top: 4px;
+  }
+  .latency-cell { background: var(--panel-2); border-radius: 10px; padding: 10px 12px; text-align: center; }
+  .latency-cell .val { font-size: 1.15rem; font-weight: 700; }
+  .latency-cell .label { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+  .error-box {
+    background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.35);
+    color: #ffb4b4; padding: 12px 14px; border-radius: 10px; font-size: 0.9rem;
+  }
+
+  .empty-state { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 12px 0; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Voice RAG</h1>
+    <p>Speech &rarr; Retrieval &rarr; Grounded Answer, over the MSMARCO-XI (Hindi) dataset</p>
+  </header>
+
+  <div class="card">
+    <p class="section-title">Ask a question</p>
+    <div class="controls">
+      <button class="mic-btn" id="micBtn" title="Hold to talk (or click to start/stop)">&#127908;</button>
+      <div class="status-text" id="statusText">Click the mic to start recording</div>
+    </div>
+
+    <div class="divider-row">or upload / type instead</div>
+
+    <div class="upload-row">
+      <input type="file" id="audioFile" accept="audio/*" />
+      <button class="primary" id="uploadBtn">Send audio</button>
+    </div>
+
+    <div class="text-row">
+      <input type="text" id="textInput" placeholder="Type a question in Hindi or English (debug: /query/text)" />
+      <button class="primary" id="textBtn">Ask</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="section-title">Transcript</p>
+    <div class="transcript-box placeholder" id="transcriptBox">No question asked yet.</div>
+  </div>
+
+  <div class="card">
+    <p class="section-title">Answer</p>
+    <div id="errorBox" class="error-box hidden"></div>
+    <div class="answer-box" id="answerBox">
+      <div class="empty-state">Ask a question to see a grounded answer here.</div>
+    </div>
+    <div class="badges" id="badges"></div>
+  </div>
+
+  <div class="card">
+    <p class="section-title">Retrieved context</p>
+    <div id="contextList"><div class="empty-state">No contexts retrieved yet.</div></div>
+  </div>
+
+  <div class="card">
+    <p class="section-title">Latency (ms)</p>
+    <div class="latency-grid" id="latencyGrid"></div>
+  </div>
+</div>
+
+<script>
+// Frontend is served by the same FastAPI app that exposes /api (see app/main.py),
+// so a same-origin relative path works whether accessed locally or deployed.
+const API_BASE = '/api';
+const statusText = document.getElementById('statusText');
+const micBtn = document.getElementById('micBtn');
+const transcriptBox = document.getElementById('transcriptBox');
+const answerBox = document.getElementById('answerBox');
+const errorBox = document.getElementById('errorBox');
+const badges = document.getElementById('badges');
+const contextList = document.getElementById('contextList');
+const latencyGrid = document.getElementById('latencyGrid');
+
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecording = false;
+
+function setStatus(text, recording = false) {
+  statusText.textContent = text;
+  statusText.classList.toggle('recording', recording);
+  micBtn.classList.toggle('recording', recording);
+}
+
+function resetOutput() {
+  errorBox.classList.add('hidden');
+  answerBox.innerHTML = '<div class="empty-state">Thinking...</div>';
+  badges.innerHTML = '';
+  contextList.innerHTML = '<div class="empty-state">Retrieving...</div>';
+  latencyGrid.innerHTML = '';
+}
+
+function renderResponse(data) {
+  if (data.transcript !== null && data.transcript !== undefined) {
+    transcriptBox.textContent = data.transcript || '(no speech detected)';
+    transcriptBox.classList.remove('placeholder');
+  }
+
+  if (data.error) {
+    errorBox.textContent = data.error;
+    errorBox.classList.remove('hidden');
+  } else {
+    errorBox.classList.add('hidden');
+  }
+
+  answerBox.textContent = data.answer || '';
+
+  badges.innerHTML = '';
+  badges.appendChild(makeBadge(data.grounded ? 'Grounded' : 'Not grounded', data.grounded ? 'grounded' : 'ungrounded'));
+  badges.appendChild(makeBadge(`Confidence ${(data.confidence * 100).toFixed(0)}%`, 'confidence'));
+  if (data.guardrail_triggered) {
+    badges.appendChild(makeBadge(`Guardrail: ${data.guardrail_triggered}`, 'neutral'));
+  }
+
+  contextList.innerHTML = '';
+  if (data.contexts && data.contexts.length > 0) {
+    data.contexts.forEach((ctx, i) => {
+      const div = document.createElement('div');
+      div.className = 'context-item';
+      div.innerHTML = `<div class="meta"><span>#${i + 1} &middot; ${ctx.chunk_id}</span><span>score ${ctx.score.toFixed(3)}</span></div>${escapeHtml(ctx.text)}`;
+      contextList.appendChild(div);
+    });
+  } else {
+    contextList.innerHTML = '<div class="empty-state">No contexts retrieved.</div>';
+  }
+
+  const lat = data.latency_ms || {};
+  latencyGrid.innerHTML = '';
+  [['stt_ms', 'STT'], ['query_processing_ms', 'Query proc.'], ['retrieval_ms', 'Retrieval'],
+   ['reranking_ms', 'Reranking'], ['generation_ms', 'Generation'], ['guardrails_ms', 'Guardrails'],
+   ['total_ms', 'Total']].forEach(([key, label]) => {
+    const cell = document.createElement('div');
+    cell.className = 'latency-cell';
+    cell.innerHTML = `<div class="val">${(lat[key] ?? 0).toFixed(0)}</div><div class="label">${label}</div>`;
+    latencyGrid.appendChild(cell);
+  });
+}
+
+function makeBadge(text, cls) {
+  const span = document.createElement('span');
+  span.className = `badge ${cls}`;
+  span.textContent = text;
+  return span;
+}
+
+function escapeHtml(s) {
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+function renderError(message) {
+  errorBox.textContent = message;
+  errorBox.classList.remove('hidden');
+  answerBox.innerHTML = '<div class="empty-state">Something went wrong.</div>';
+}
+
+async function sendAudio(blob, filename) {
+  resetOutput();
+  const form = new FormData();
+  form.append('audio', blob, filename);
+  try {
+    const res = await fetch(`${API_BASE}/query`, { method: 'POST', body: form });
+    if (!res.ok) throw new Error(`Request failed (${res.status})`);
+    renderResponse(await res.json());
+  } catch (err) {
+    renderError(err.message || 'Request failed.');
+  }
+}
+
+async function sendText(query) {
+  resetOutput();
+  transcriptBox.textContent = query;
+  transcriptBox.classList.remove('placeholder');
+  try {
+    const res = await fetch(`${API_BASE}/query/text`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query }),
+    });
+    if (!res.ok) throw new Error(`Request failed (${res.status})`);
+    renderResponse(await res.json());
+  } catch (err) {
+    renderError(err.message || 'Request failed.');
+  }
+}
+
+micBtn.addEventListener('click', async () => {
+  if (!isRecording) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+        stream.getTracks().forEach((t) => t.stop());
+        sendAudio(blob, 'recording.webm');
+      };
+      mediaRecorder.start();
+      isRecording = true;
+      setStatus('Recording... click to stop', true);
+    } catch (err) {
+      setStatus('Microphone access denied.');
+    }
+  } else {
+    mediaRecorder.stop();
+    isRecording = false;
+    setStatus('Processing...');
+  }
+});
+
+document.getElementById('uploadBtn').addEventListener('click', () => {
+  const file = document.getElementById('audioFile').files[0];
+  if (!file) { renderError('Choose an audio file first.'); return; }
+  sendAudio(file, file.name);
+});
+
+document.getElementById('textBtn').addEventListener('click', () => {
+  const q = document.getElementById('textInput').value.trim();
+  if (!q) return;
+  sendText(q);
+});
+document.getElementById('textInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('textBtn').click();
+});
+</script>
+</body>
+</html>
